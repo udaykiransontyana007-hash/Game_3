@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Mini Racing Game</title>
+<style>
+  body { font-family: Arial, sans-serif; text-align:center; background:#f0f0f0; margin:0; padding:0; }
+  #container { max-width:600px; margin:50px auto; background:white; padding:20px; border-radius:10px; box-shadow:0 0 10px rgba(0,0,0,0.2);}
+  button { padding:10px 20px; margin:10px; font-size:16px; cursor:pointer;}
+  #gameCanvas { background:#333; display:block; margin:20px auto; border-radius:10px;}
+</style>
+</head>
+<body>
+
+<div id="container">
+  <h2>Mini Racing Game</h2>
+
+  <!-- Start Screen -->
+  <div id="startScreen">
+    <input type="text" id="playerName" placeholder="Enter your name"><br>
+    <button onclick="startGame()">Start Game</button>
+    <h3>Leaderboard</h3>
+    <div id="leaderboard">
+      1. Alice - 120 <br>
+      2. Bob - 100 <br>
+      3. Charlie - 80 <br>
+    </div>
+  </div>
+
+  <!-- Game Canvas -->
+  <canvas id="gameCanvas" width="400" height="400" style="display:none;"></canvas>
+
+  <!-- Game Over Screen -->
+  <div id="gameOverScreen" style="display:none;">
+    <h3 id="finalMessage"></h3>
+    <button onclick="playAgain()">Play Again</button>
+  </div>
+</div>
+
+<script>
+let canvas = document.getElementById('gameCanvas');
+let ctx = canvas.getContext('2d');
+let car = { x: 180, y: 350, width: 40, height: 60 };
+let obstacles = [];
+let score = 0;
+let gameInterval;
+let obstacleInterval;
+
+// Start Game
+function startGame() {
+    let nameInput = document.getElementById('playerName');
+    let name = nameInput.value.trim();
+    if(name === '') { alert('Please enter your name'); return; }
+    window.playerName = name;
+
+    document.getElementById('startScreen').style.display = 'none';
+    canvas.style.display = 'block';
+    score = 0;
+    obstacles = [];
+    car.x = 180;
+
+    document.addEventListener('keydown', moveCar);
+
+    gameInterval = setInterval(updateGame, 50);
+    obstacleInterval = setInterval(() => {
+        obstacles.push({x: Math.random()*360, y: -50, width: 40, height: 40});
+    }, 1000);
+}
+
+// Move Car
+function moveCar(e) {
+    if(e.key === 'ArrowLeft') car.x -= 20;
+    if(e.key === 'ArrowRight') car.x += 20;
+    if(car.x < 0) car.x = 0;
+    if(car.x > 360) car.x = 360;
+}
+
+// Update Game
+function updateGame() {
+    ctx.clearRect(0,0,400,400);
+
+    // Draw car
+    ctx.fillStyle = 'red';
+    ctx.fillRect(car.x, car.y, car.width, car.height);
+
+    // Draw obstacles
+    ctx.fillStyle = 'yellow';
+    for(let i=0;i<obstacles.length;i++){
+        obstacles[i].y += 5;
+        ctx.fillRect(obstacles[i].x, obstacles[i].y, obstacles[i].width, obstacles[i].height);
+
+        // Collision detection
+        if(car.x < obstacles[i].x + obstacles[i].width &&
+           car.x + car.width > obstacles[i].x &&
+           car.y < obstacles[i].y + obstacles[i].height &&
+           car.y + car.height > obstacles[i].y){
+               endGame();
+               return;
+           }
+
+        // Remove off-screen obstacles
+        if(obstacles[i].y > 400){ obstacles.splice(i,1); i--; score+=10; }
+    }
+
+    // Display score
+    ctx.fillStyle = 'white';
+    ctx.font = '18px Arial';
+    ctx.fillText('Score: ' + score, 10, 20);
+}
+
+// End Game
+function endGame() {
+    clearInterval(gameInterval);
+    clearInterval(obstacleInterval);
+    canvas.style.display = 'none';
+    document.getElementById('gameOverScreen').style.display = 'block';
+    document.getElementById('finalMessage').innerHTML = `Thank you ${window.playerName}! Your score: ${score}`;
+}
+
+// Play Again
+function playAgain() {
+    document.getElementById('gameOverScreen').style.display = 'none';
+    document.getElementById('startScreen').style.display = 'block';
+    document.getElementById('playerName').value = '';
+}
+</script>
+
+</body>
+</html>
